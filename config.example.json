@@ -1,0 +1,17 @@
+{
+  "webhook_url": "",
+  "targets": [
+    {
+      "name": "example-provider-free-micro",
+      "url": "https://example.com/api/free-micro/stock",
+      "path": "remaining",
+      "condition": {"op": "gt", "value": 0}
+    },
+    {
+      "name": "example-provider-regions",
+      "url": "https://example.com/api/stock",
+      "path": "regions.eu.available",
+      "condition": {"op": "truthy"}
+    }
+  ]
+}
