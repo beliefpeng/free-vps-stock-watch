@@ -22,7 +22,7 @@ import urllib.request
 import urllib.error
 from pathlib import Path
 
-USER_AGENT = "free-vps-stock-watch/0.1 (+https://github.com/beliefpeng/free-vps-stock-watch)"
+USER_AGENT = "free-vps-stock-watch/0.2 (+https://github.com/beliefpeng/free-vps-stock-watch)"
 
 
 def extract_path(data, dotted_path):
@@ -86,10 +86,16 @@ def check_target(target, fetch=fetch_json):
     return available, f"{target['path']} = {value!r}"
 
 
+def webhook_payload(message):
+    """Payload accepted by both Slack-style (text) and Discord-style
+    (content) incoming webhooks; each side ignores the unknown key."""
+    return {"text": message, "content": message}
+
+
 def notify(webhook_url, message):
     if not webhook_url:
         return
-    body = json.dumps({"text": message}).encode("utf-8")
+    body = json.dumps(webhook_payload(message)).encode("utf-8")
     req = urllib.request.Request(webhook_url, data=body,
                                  headers={"Content-Type": "application/json",
                                           "User-Agent": USER_AGENT})
@@ -114,6 +120,16 @@ def run_once(config, state):
     return events
 
 
+def load_state(state_path):
+    """Read persisted transition state; a missing or corrupt file
+    (e.g. truncated by a killed process) starts fresh instead of crashing."""
+    try:
+        state = json.loads(Path(state_path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return state if isinstance(state, dict) else {}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", default="config.json", help="path to config JSON")
@@ -123,10 +139,12 @@ def main(argv=None):
     parser.add_argument("--state", default=".stock-watch-state.json",
                         help="state file for transition detection")
     args = parser.parse_args(argv)
+    if args.interval < 1:
+        parser.error("--interval must be at least 1 second")
 
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     state_path = Path(args.state)
-    state = json.loads(state_path.read_text()) if state_path.exists() else {}
+    state = load_state(state_path)
 
     while True:
         for event in run_once(config, state):
