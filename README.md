@@ -1,5 +1,7 @@
 # free-vps-stock-watch
 
+[![tests](https://github.com/beliefpeng/free-vps-stock-watch/actions/workflows/test.yml/badge.svg)](https://github.com/beliefpeng/free-vps-stock-watch/actions/workflows/test.yml)
+
 Poll free-tier VPS stock endpoints and get notified the moment a slot opens up.
 
 Many free VPS providers expose a small public JSON endpoint that reports
@@ -53,3 +55,4 @@ python3 -m pytest test_stock_watch.py -q
 ## License
 
 MIT
+[![tests](https://github.com/beliefpeng/free-vps-stock-watch/actions/workflows/test.yml/badge.svg)](https://github.com/beliefpeng/free-vps-stock-watch/actions/workflows/
