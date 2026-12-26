@@ -55,4 +55,3 @@ python3 -m pytest test_stock_watch.py -q
 ## License
 
 MIT
-[![tests](https://github.com/beliefpeng/free-vps-stock-watch/actions/workflows/test.yml/badge.svg)](https://github.com/beliefpeng/free-vps-stock-watch/actions/workflows/
