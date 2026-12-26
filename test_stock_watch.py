@@ -3,7 +3,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from stock_watch import (extract_path, evaluate, check_target,
-                         webhook_payload, load_state)
+                         webhook_payload, load_state, run_once)
 
 
 def test_extract_path_nested():
@@ -46,3 +46,23 @@ def test_load_state_tolerates_corrupt_file(tmp_path):
     assert load_state(state_file) == {}            # wrong type
     state_file.write_text('{"a": true}', encoding="utf-8")
     assert load_state(state_file) == {"a": True}
+
+
+def test_outage_does_not_fake_a_restock():
+    # Endpoint down while stock was available, then back up still
+    # available: no event, state untouched. An outage is not "sold out".
+    config = {"targets": [{"name": "t", "url": "https://example.com/stock",
+                           "path": "remaining",
+                           "condition": {"op": "gt", "value": 0}}]}
+    state = {"t": True}
+
+    def down(url):
+        raise TimeoutError("timed out")
+
+    assert run_once(config, state, fetch=down) == []
+    assert state == {"t": True}
+    assert run_once(config, state, fetch=lambda url: {"remaining": 2}) == []
+    # A real unavailable -> available transition still fires once.
+    assert run_once(config, state, fetch=lambda url: {"remaining": 0}) == []
+    events = run_once(config, state, fetch=lambda url: {"remaining": 1})
+    assert len(events) == 1 and "back in stock" in events[0]
