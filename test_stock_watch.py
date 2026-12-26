@@ -2,7 +2,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from stock_watch import extract_path, evaluate, check_target
+from stock_watch import (extract_path, evaluate, check_target,
+                         webhook_payload, load_state)
 
 
 def test_extract_path_nested():
@@ -28,3 +29,20 @@ def test_check_target_with_fake_fetch():
     assert available is True and "2" in detail
     available, _ = check_target(target, fetch=lambda url: {"remaining": 0})
     assert available is False
+
+
+def test_webhook_payload_covers_slack_and_discord():
+    payload = webhook_payload("back in stock")
+    assert payload["text"] == "back in stock"      # Slack-style
+    assert payload["content"] == "back in stock"   # Discord-style
+
+
+def test_load_state_tolerates_corrupt_file(tmp_path):
+    state_file = tmp_path / "state.json"
+    assert load_state(state_file) == {}            # missing
+    state_file.write_text('{"a": tru', encoding="utf-8")
+    assert load_state(state_file) == {}            # truncated JSON
+    state_file.write_text('["not", "a", "dict"]', encoding="utf-8")
+    assert load_state(state_file) == {}            # wrong type
+    state_file.write_text('{"a": true}', encoding="utf-8")
+    assert load_state(state_file) == {"a": True}
