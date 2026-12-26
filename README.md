@@ -37,9 +37,9 @@ python3 stock_watch.py --config config.json --interval 300   # poll every 5 min
 - `path` — dotted path into the JSON response (`regions.eu.available`,
   `items.0.count`).
 - `condition.op` — one of `gt`, `gte`, `lt`, `lte`, `eq`, `ne`, `truthy`.
-- `webhook_url` — optional; receives a JSON `{"text": "..."}` POST on
-  restock (works with Slack/Discord-style incoming webhooks and most
-  self-hosted notifiers).
+- `webhook_url` — optional; receives a JSON POST on restock carrying the
+  message under both `text` (Slack-style) and `content` (Discord-style)
+  keys, so either incoming-webhook flavour works as-is.
 
 State is kept in `.stock-watch-state.json` so restarts do not re-notify for
 stock that was already available.
