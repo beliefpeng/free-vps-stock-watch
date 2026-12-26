@@ -22,7 +22,7 @@ import urllib.request
 import urllib.error
 from pathlib import Path
 
-USER_AGENT = "free-vps-stock-watch/0.2 (+https://github.com/beliefpeng/free-vps-stock-watch)"
+USER_AGENT = "free-vps-stock-watch/0.2.1 (+https://github.com/beliefpeng/free-vps-stock-watch)"
 
 
 def extract_path(data, dotted_path):
@@ -76,11 +76,17 @@ def fetch_json(url, timeout=15):
 
 
 def check_target(target, fetch=fetch_json):
-    """Return (available: bool, detail: str) for one configured target."""
+    """Return (available, detail) for one configured target.
+
+    available is True/False when the endpoint answered, or None when the
+    fetch itself failed: an outage says nothing about stock, so callers
+    must not treat it as "unavailable" (that would fire a false restock
+    alert when the endpoint recovers).
+    """
     try:
         data = fetch(target["url"])
     except (urllib.error.URLError, TimeoutError, ValueError) as exc:
-        return False, f"fetch failed: {exc}"
+        return None, f"fetch failed: {exc}"
     value = extract_path(data, target["path"])
     available = evaluate(value, target.get("condition", {"op": "truthy"}))
     return available, f"{target['path']} = {value!r}"
@@ -105,13 +111,18 @@ def notify(webhook_url, message):
         print(f"webhook failed: {exc}", file=sys.stderr)
 
 
-def run_once(config, state):
+def run_once(config, state, fetch=fetch_json):
     """Check every target once. Mutates state; returns list of event strings."""
     events = []
     for target in config["targets"]:
         name = target["name"]
-        available, detail = check_target(target)
+        available, detail = check_target(target, fetch=fetch)
         was = state.get(name, False)
+        if available is None:
+            # Endpoint unreachable: keep the last known state so recovery
+            # does not look like a fresh restock.
+            print(f"[{time.strftime('%H:%M:%S')}] {name}: unknown ({detail})")
+            continue
         status = "AVAILABLE" if available else "unavailable"
         print(f"[{time.strftime('%H:%M:%S')}] {name}: {status} ({detail})")
         if available and not was:
